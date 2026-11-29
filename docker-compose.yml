@@ -1,0 +1,29 @@
+services:
+  backend:
+    build: ./server
+    image: zebo-backend:1.0.0
+    env_file:
+      - ./server/.env
+    environment:
+      PORT: 8000
+      NODE_ENV: production
+      CLIENT_URL: http://localhost:3000
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/api/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build: ./client
+    image: zebo-frontend:1.0.0
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
