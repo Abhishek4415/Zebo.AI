@@ -1,50 +1,20 @@
-import express from "express"
-import mongoose from "mongoose"
-import dotenv from "dotenv"
-import connectDb from "./config/connectDb.js"
-import cors from "cors"
-import authRouter from "./routes/auth.route.js"
-import userRouter from "./routes/user.route.js"
-import cookieParser from "cookie-parser"
-import interviewRouter from "./routes/interview.route.js"
-import healthRouter from "./routes/health.route.js"
-import morgan from "morgan"
-import logger from "./config/logger.js"
-dotenv.config()
+import "dotenv/config";
+import mongoose from "mongoose";
+import app from "./app.js";
+import connectDb from "./config/connectDb.js";
+import logger from "./config/logger.js";
 
-const app = express()
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-}))
+const PORT = process.env.PORT || 8000;
 
-app.use(express.json())
-app.use(cookieParser());
+// Database connection
+await connectDb();
 
-app.use("/api/auth", authRouter)
-app.use("/api/user", userRouter)
-app.use("/api/interview", interviewRouter)
-app.use("/api", healthRouter);
-app.use(morgan("combined", {
-    stream: {
-        write: message => logger.info(message.trim())
-    }
-}));
-
-app.get('/',(req,res) => {
-    return res.json({message : "Server started"})
-})
-
-
-const PORT = process.env.PORT
-
-const server = app.listen(PORT, ()=>{
+// Start server
+const server = app.listen(PORT, () => {
     logger.info(`Server running on port ${PORT}`);
-    connectDb()
-})
+});
 
-
-//for graceful shutdonwn
+// Graceful shutdown
 let shuttingDown = false;
 
 const shutdown = () => {
@@ -58,9 +28,14 @@ const shutdown = () => {
     server.close(async () => {
         try {
             await mongoose.disconnect();
+
+            logger.info("Server shut down successfully");
             process.exit(0);
         } catch (error) {
-            logger.error(error.message);
+            logger.error("Shutdown failed", {
+                errorType: error.name
+            });
+
             process.exit(1);
         }
     });
