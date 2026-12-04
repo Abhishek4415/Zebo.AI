@@ -1,0 +1,15 @@
+# Pods can be replaced and their IP addresses can change. 
+# A Service provides a stable address for accessing them.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: zebo
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - port: 8000
+      targetPort: 8000
